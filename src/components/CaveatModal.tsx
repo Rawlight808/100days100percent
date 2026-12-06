@@ -9,10 +9,6 @@ interface CaveatModalProps {
   onSave: (caveat: string) => void | Promise<void> | SaveResult | Promise<SaveResult>
   onRemove?: () => void | Promise<void> | SaveResult | Promise<SaveResult>
   onClose: () => void
-  /** How many banked caveats remain. */
-  remaining?: number
-  /** Total caveats earned so far this run (for messaging). */
-  max?: number
 }
 
 const MAX_LENGTH = 280
@@ -23,20 +19,18 @@ export function CaveatModal({
   onSave,
   onRemove,
   onClose,
-  remaining,
-  max,
 }: CaveatModalProps) {
   const [value, setValue] = useState(initialCaveat)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const isNew = initialCaveat.trim().length === 0
-  const outOfAllowance = isNew && remaining != null && remaining <= 0
-
   useEffect(() => {
-    textareaRef.current?.focus()
-    textareaRef.current?.setSelectionRange(value.length, value.length)
+    const field = textareaRef.current
+    if (!field) return
+    field.focus()
+    const end = field.value.length
+    field.setSelectionRange(end, end)
   }, [])
 
   useEffect(() => {
@@ -62,8 +56,12 @@ export function CaveatModal({
   const handleRemove = async () => {
     if (!onRemove) return
     setSaving(true)
-    await onRemove()
+    const result = await onRemove()
     setSaving(false)
+    if (result && typeof result === 'object' && result.ok === false) {
+      setError(result.error ?? 'Could not remove this caveat.')
+      return
+    }
     onClose()
   }
 
@@ -73,7 +71,7 @@ export function CaveatModal({
         className="caveat-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Add a caveat"
+        aria-label="Write a caveat"
         onClick={e => e.stopPropagation()}
       >
         <div className="caveat-modal__header">
@@ -86,9 +84,8 @@ export function CaveatModal({
           className="caveat-modal__textarea"
           value={value}
           maxLength={MAX_LENGTH}
-          placeholder="e.g. Except on family birthdays — one slice of cake only."
+          placeholder="e.g. Except on my birthday."
           onChange={e => setValue(e.target.value)}
-          disabled={outOfAllowance}
           onKeyDown={e => {
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
               e.preventDefault()
@@ -97,14 +94,9 @@ export function CaveatModal({
           }}
         />
         <p className="caveat-modal__count">{MAX_LENGTH - value.length} characters left</p>
-
-        {isNew && remaining != null && (
-          <p className="caveat-modal__allowance">
-            {outOfAllowance
-              ? 'No caveats banked. You earn one each Sunday — unused ones carry over.'
-              : `${remaining} caveat${remaining === 1 ? '' : 's'} banked${max != null ? ` (${max} earned)` : ''}. You earn one each Sunday; unused ones carry over. An attached caveat still expires at the end of the week.`}
-          </p>
-        )}
+        <p className="caveat-modal__allowance">
+          Write the exception while you build the list. It stays with this rule for the whole run.
+        </p>
 
         {error && <p className="caveat-modal__error">{error}</p>}
 
@@ -132,7 +124,7 @@ export function CaveatModal({
               type="button"
               className="caveat-modal__btn caveat-modal__btn--save"
               onClick={handleSave}
-              disabled={saving || outOfAllowance}
+              disabled={saving}
             >
               {saving ? 'Saving…' : 'Save'}
             </button>

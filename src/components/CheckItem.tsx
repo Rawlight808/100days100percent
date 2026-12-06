@@ -7,11 +7,9 @@ interface CheckItemProps {
   index: number
   disabled?: boolean
   caveat?: string | null
-  note?: string | null
   onToggle: () => void
   onEdit?: () => void
   onCaveat?: () => void
-  onNote?: () => void
 }
 
 export function CheckItem({
@@ -20,11 +18,9 @@ export function CheckItem({
   index,
   disabled,
   caveat,
-  note,
   onToggle,
   onEdit,
   onCaveat,
-  onNote,
 }: CheckItemProps) {
   const [animating, setAnimating] = useState(false)
 
@@ -75,47 +71,14 @@ export function CheckItem({
       </div>
       <span className="check-item__main">
         <span className="check-item__text">{text}</span>
-        {note ? <span className="check-item__note-text">{note}</span> : null}
+        {caveat ? <span className="check-item__caveat-text">{caveat}</span> : null}
       </span>
-      {onNote && (
-        <button
-          type="button"
-          className={`check-item__note${note ? ' check-item__note--set' : ''}`}
-          aria-label={note ? 'Edit note' : 'Add a note'}
-          title={note ? 'Edit note' : 'Add a note'}
-          onClick={e => {
-            e.stopPropagation()
-            onNote()
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path
-              d="M3.5 2.5h6.2L12.5 5.3v8.2h-9z"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-              fill={note ? 'currentColor' : 'none'}
-              fillOpacity={note ? 0.22 : 0}
-            />
-            <path
-              d="M9.5 2.6V5.5h2.9"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M5.5 8.2h5M5.5 10.6h3.2"
-              stroke="currentColor"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
-      )}
       {onCaveat && (
         <button
+          type="button"
           className={`check-item__caveat${caveat ? ' check-item__caveat--set' : ''}`}
-          title={caveat ? 'View or edit caveat' : 'Add a caveat'}
+          aria-label={caveat ? 'Edit caveat' : 'Add a caveat'}
+          title={caveat ? 'Caveat: ' + caveat : 'Add a caveat'}
           onClick={e => {
             e.stopPropagation()
             onCaveat()

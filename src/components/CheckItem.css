@@ -74,16 +74,12 @@
   transition: color 0.2s ease;
 }
 
-.check-item__note-text {
+.check-item__caveat-text {
   font-size: 0.78rem;
   line-height: 1.4;
-  color: rgba(196, 181, 253, 0.9);
+  color: rgba(251, 191, 36, 0.9);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.check-item--disabled .check-item__note {
-  pointer-events: auto;
 }
 
 .check-item--checked .check-item__text {
@@ -91,8 +87,7 @@
 }
 
 .check-item__edit,
-.check-item__caveat,
-.check-item__note {
+.check-item__caveat {
   background: none;
   border: none;
   padding: 0.2rem;
@@ -106,8 +101,7 @@
 }
 
 .check-item__edit:hover,
-.check-item__caveat:hover,
-.check-item__note:hover {
+.check-item__caveat:hover {
   color: rgba(255, 255, 255, 0.5);
   background: rgba(255, 255, 255, 0.06);
 }
@@ -119,15 +113,6 @@
 .check-item__caveat--set:hover {
   color: #fbbf24;
   background: rgba(245, 158, 11, 0.08);
-}
-
-.check-item__note--set {
-  color: #c4b5fd;
-}
-
-.check-item__note--set:hover {
-  color: #ddd6fe;
-  background: rgba(196, 181, 253, 0.08);
 }
 
 .check-item__number {

@@ -15,6 +15,7 @@ import {
   type GoalAreaId,
   type ItemKind,
 } from '../data/goalAreas'
+import { CaveatModal } from '../components/CaveatModal'
 import './SetupPage.css'
 
 type Mode = 'walk' | 'review'
@@ -39,6 +40,7 @@ export function SetupPage() {
     removeGoal,
     addSetupItem,
     removeSetupItem,
+    updateItemCaveat,
     confirmSetupList,
   } = useChallenge()
   const navigate = useNavigate()
@@ -262,7 +264,9 @@ export function SetupPage() {
           <p className="setup__subtitle">
             Review your 1-year goals and the 100-day actions under them. You need
             at least {REQUIRED_ITEMS} items (up to {MAX_ITEMS}) before you choose
-            your daily habits.
+            your daily habits. Tap the bubble on a rule to write a caveat — an
+            exception you already know, such as a birthday. It stays with that
+            rule for the whole run.
           </p>
         </div>
 
@@ -321,6 +325,8 @@ export function SetupPage() {
                             item={item}
                             busy={busy}
                             onRemove={handleRemove}
+                            editable={phase !== 'failed'}
+                            onSaveCaveat={updateItemCaveat}
                           />
                         ))}
                       </ul>
@@ -336,6 +342,8 @@ export function SetupPage() {
                       item={item}
                       busy={busy}
                       onRemove={handleRemove}
+                      editable={phase !== 'failed'}
+                      onSaveCaveat={updateItemCaveat}
                     />
                   ))}
                 </ul>
@@ -558,6 +566,9 @@ export function SetupPage() {
                 <p className="setup__area-items-title">
                   100-day actions ({goalItems.length})
                 </p>
+                <p className="setup__caveat-hint">
+                  Tap the bubble to write a caveat, such as an exception for your birthday.
+                </p>
                 <ul className="setup__review-list">
                   {goalItems.map(item => (
                     <ReviewItem
@@ -565,6 +576,8 @@ export function SetupPage() {
                       item={item}
                       busy={busy}
                       onRemove={handleRemove}
+                      editable={phase !== 'failed'}
+                      onSaveCaveat={updateItemCaveat}
                     />
                   ))}
                 </ul>
@@ -626,12 +639,17 @@ export function SetupPage() {
 function ReviewItem({
   item,
   busy,
+  editable,
   onRemove,
+  onSaveCaveat,
 }: {
   item: Item
   busy: boolean
+  editable: boolean
   onRemove: (id: string) => void
+  onSaveCaveat: (id: string, caveat: string | null) => Promise<{ ok: boolean; error?: string }>
 }) {
+  const [open, setOpen] = useState(false)
   return (
     <li className="setup__review-item">
       <span
@@ -643,7 +661,31 @@ function ReviewItem({
       >
         {item.kind === 'stop' ? 'Stop' : 'Do'}
       </span>
-      <span className="setup__review-text">{item.text}</span>
+      <span className="setup__review-copy">
+        <span className="setup__review-text">{item.text}</span>
+        {item.caveat ? <span className="setup__caveat-text">{item.caveat}</span> : null}
+      </span>
+      {editable && (
+        <button
+          type="button"
+          className={`setup__caveat-btn${item.caveat ? ' setup__caveat-btn--set' : ''}`}
+          onClick={() => setOpen(true)}
+          disabled={busy}
+          aria-label={item.caveat ? `Edit caveat for ${item.text}` : `Add a caveat to ${item.text}`}
+          title={item.caveat ? `Caveat: ${item.caveat}` : 'Add a caveat'}
+        >
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M2.5 3.5h11v7H8.5L5.5 13v-2.5h-3z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              fill={item.caveat ? 'currentColor' : 'none'}
+              fillOpacity={item.caveat ? 0.2 : 0}
+            />
+          </svg>
+        </button>
+      )}
       <button
         type="button"
         className="setup__item-remove"
@@ -653,6 +695,15 @@ function ReviewItem({
       >
         ×
       </button>
+      {editable && open && (
+        <CaveatModal
+          itemText={item.text}
+          initialCaveat={item.caveat ?? ''}
+          onSave={caveat => onSaveCaveat(item.id, caveat)}
+          onRemove={() => onSaveCaveat(item.id, null)}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </li>
   )
 }

@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/auth-context'
 import {
   addDaysToDateStr,
   calendarToday,
-  computeCaveatAllowance,
   isPastFailDeadline,
   isSingleOvernightMiss,
   msUntilNextChallengeClock,
@@ -15,12 +14,6 @@ import {
   weekStartStr,
 } from '../lib/challengeDay'
 import type { GoalAreaId, ItemKind } from '../data/goalAreas'
-import {
-  appendLocalCaveatEvent,
-  clearLocalCaveatEvents,
-  isMissingCaveatEventsTable,
-  readLocalCaveatEvents,
-} from '../lib/caveatEventsLocal'
 
 /** Minimum actions required before choosing daily habits. */
 export const REQUIRED_ITEMS = 100
@@ -37,9 +30,8 @@ export interface Item {
   text: string
   is_top_twelve: boolean
   position: number
+  /** Written exception on this rule. Set while building the list, then kept for the run. */
   caveat?: string | null
-  /** Personal reminder about this rule. Does not expire or spend a caveat. */
-  note?: string | null
   /** Life area from guided setup (nullable for legacy lists). */
   area?: string | null
   /** 'do' | 'stop' from guided setup (nullable for legacy lists). */
@@ -72,11 +64,6 @@ export interface DailyLog {
 
 /** Days of perfect completion required before the sabbath unlocks. */
 export const SABBATH_UNLOCK_DAY = 3
-
-/** Caveats earned per calendar week. Unused ones bank and carry forward. */
-export const MAX_CAVEATS_PER_WINDOW = 1
-/** Days in the caveat week (used to compute when the next week begins). */
-export const CAVEAT_WINDOW_DAYS = 7
 
 /**
  * Exceptions: whole-day exemptions for circumstances outside your control.
@@ -116,16 +103,6 @@ export interface ExceptionStatus {
   canRescueYesterday: boolean
 }
 
-export interface CaveatStatus {
-  used: number
-  remaining: number
-  canAdd: boolean
-  max: number
-  windowDays: number
-  /** Challenge-day string when the next caveat slot frees up, or null if some are free now. */
-  nextAvailable: string | null
-}
-
 export interface Streak {
   user_id: string
   current_day: number
@@ -138,15 +115,6 @@ export interface Streak {
 }
 
 export type Phase = 'loading' | 'setup' | 'select' | 'scheduled' | 'ready' | 'failed'
-
-/**
- * Start of the caveat week (the Sunday on/before `today`). An attached caveat
- * stays active only if it was added on or after this date; it auto-deactivates
- * once the week rolls. Unused weekly grants still bank across weeks.
- */
-function caveatWindowStart(today: string): string {
-  return weekStartStr(today)
-}
 
 /**
  * Reset completion data without destroying journal history: logs with no
@@ -232,7 +200,6 @@ export function useChallenge() {
   const [justCompleted, setJustCompleted] = useState(false)
   const [sabbathThisWeek, setSabbathThisWeek] = useState<string | null>(null)
   const [failedDay, setFailedDay] = useState<number | null>(null)
-  const [caveatLog, setCaveatLog] = useState<string[]>([])
   const [exceptionDates, setExceptionDates] = useState<string[]>([])
   const [hyperdriveDates, setHyperdriveDates] = useState<string[]>([])
 
@@ -255,7 +222,7 @@ export function useChallenge() {
     [userId],
   )
 
-  // Challenge state (failed day, manual day advance, caveat log) is hydrated
+  // Challenge state (failed day, manual day advance) is hydrated
   // from the DB in loadData. Here we only reset it when the user signs out.
   useEffect(() => {
     if (!userId) {
@@ -263,7 +230,6 @@ export function useChallenge() {
       /* eslint-disable react-hooks/set-state-in-effect */
       setAdvancedToState(null)
       setFailedDay(null)
-      setCaveatLog([])
       setExceptionDates([])
       setHyperdriveDates([])
       setGoals([])
@@ -369,7 +335,7 @@ export function useChallenge() {
     const naturalYday = addDaysToDateStr(naturalNow, -1)
     const weekStart = weekStartStr(today)
 
-    const [itemsRes, logRes, streakRes, sabbathRes, caveatRes, exceptionRes, hyperRes, goalsRes] =
+    const [itemsRes, logRes, streakRes, sabbathRes, exceptionRes, hyperRes, goalsRes] =
       await Promise.all([
       supabase.from('items').select('*').eq('user_id', userId).order('position'),
       supabase
@@ -389,11 +355,6 @@ export function useChallenge() {
         .order('log_date', { ascending: false })
         .limit(1)
         .maybeSingle(),
-      supabase
-        .from('caveat_events')
-        .select('log_date, item_id')
-        .eq('user_id', userId)
-        .order('log_date', { ascending: false }),
       supabase
         .from('exception_events')
         .select('log_date')
@@ -433,71 +394,7 @@ export function useChallenge() {
       setGoals((goalsRes.data ?? []) as Goal[])
     }
 
-    const windowStart = caveatWindowStart(today)
-    let caveatRows = (caveatRes.data ?? []) as { log_date: string; item_id: string | null }[]
-    if (caveatRes.error) {
-      // Table missing (PGRST205) or a transient read failure — keep any local spends
-      // so the bank does not reset to "1 remaining" after a failed remote insert.
-      caveatRows = readLocalCaveatEvents(userId)
-    } else {
-      const localRows = readLocalCaveatEvents(userId)
-      if (localRows.length > 0) {
-        const seen = new Set(caveatRows.map(r => `${r.item_id ?? ''}:${r.log_date}`))
-        const toInsert = localRows.filter(r => !seen.has(`${r.item_id ?? ''}:${r.log_date}`))
-        if (toInsert.length > 0) {
-          const { error: migrateError } = await supabase.from('caveat_events').insert(
-            toInsert.map(r => ({
-              user_id: userId,
-              item_id: r.item_id,
-              log_date: r.log_date,
-            })),
-          )
-          if (!migrateError) {
-            caveatRows = [...caveatRows, ...toInsert]
-            clearLocalCaveatEvents(userId)
-          }
-        } else {
-          clearLocalCaveatEvents(userId)
-        }
-      }
-    }
-
-    // Keep every spend from the Sunday of this run so unused weekly grants bank.
-    const streakStart = streakRes.data
-      ? ((streakRes.data as Streak).streak_start_date ?? null)
-      : null
-    const spendOrigin = streakStart ? weekStartStr(streakStart) : windowStart
-    setCaveatLog(
-      caveatRows.filter(r => r.log_date >= spendOrigin).map(r => r.log_date),
-    )
-
-    let loadedItems = (itemsRes.data ?? []) as Item[]
-
-    // Auto-deactivate any caveat whose week is up. Rows are ordered newest-first,
-    // so the first event seen per item is its most recent add.
-    const latestAddByItem = new Map<string, string>()
-    for (const r of caveatRows) {
-      if (r.item_id && !latestAddByItem.has(r.item_id)) {
-        latestAddByItem.set(r.item_id, r.log_date)
-      }
-    }
-    const expiredItemIds = loadedItems
-      .filter(i => !!i.caveat && i.caveat.trim().length > 0)
-      .filter(i => {
-        const addedOn = latestAddByItem.get(i.id)
-        return addedOn != null && addedOn < windowStart
-      })
-      .map(i => i.id)
-
-    if (expiredItemIds.length > 0) {
-      await supabase.from('items').update({ caveat: null }).in('id', expiredItemIds)
-      if (seq !== loadSeqRef.current) return
-      const expired = new Set(expiredItemIds)
-      loadedItems = loadedItems.map(i =>
-        expired.has(i.id) ? { ...i, caveat: null } : i,
-      )
-    }
-
+    const loadedItems = (itemsRes.data ?? []) as Item[]
     setItems(loadedItems)
 
     let s = streakRes.data as Streak | null
@@ -609,9 +506,6 @@ export function useChallenge() {
         .order('position')
       if (data) setItems(data as Item[])
 
-      await supabase.from('caveat_events').delete().eq('user_id', user.id)
-      clearLocalCaveatEvents(user.id)
-
       await supabase
         .from('streaks')
         .update({
@@ -628,7 +522,6 @@ export function useChallenge() {
       setFailedDay(null)
       setSabbathThisWeek(null)
       setHyperdriveDates([])
-      setCaveatLog([])
       setStreak(prev =>
         prev
           ? { ...prev, current_day: 0, last_perfect_date: null, streak_start_date: null, failed_day: null, advanced_to: null }
@@ -796,8 +689,8 @@ export function useChallenge() {
   )
 
   /**
-   * Finish guided setup once the minimum list is saved: clear daily selection,
-   * reset the run clock, wipe caveat spends. Does not delete the list.
+   * Finish guided setup once the minimum list is saved: clear daily selection
+   * and reset the run clock. Does not delete the list or its caveats.
    */
   const confirmSetupList = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
     if (!user) return { ok: false, error: 'You must be signed in.' }
@@ -827,8 +720,6 @@ export function useChallenge() {
     setItems(renumbered)
 
     await clearLogsPreservingJournals(user.id)
-    await supabase.from('caveat_events').delete().eq('user_id', user.id)
-    clearLocalCaveatEvents(user.id)
     await supabase
       .from('streaks')
       .update({
@@ -845,7 +736,6 @@ export function useChallenge() {
     setFailedDay(null)
     setSabbathThisWeek(null)
     setHyperdriveDates([])
-    setCaveatLog([])
     setStreak(prev =>
       prev
         ? {
@@ -1044,37 +934,6 @@ export function useChallenge() {
     [user, today, yesterday],
   )
 
-  const updateItemNote = useCallback(
-    async (itemId: string, note: string | null): Promise<{ ok: boolean; error?: string }> => {
-      if (!user) return { ok: false, error: 'You must be signed in.' }
-      const trimmed = note?.trim() ?? ''
-      if (trimmed.length > 500) {
-        return { ok: false, error: 'Keep the note under 500 characters.' }
-      }
-      const value = trimmed.length > 0 ? trimmed : null
-      const { error } = await supabase
-        .from('items')
-        .update({ note: value })
-        .eq('id', itemId)
-        .eq('user_id', user.id)
-      if (error) {
-        const missing =
-          error.code === 'PGRST204' || /column ['"]?note['"]?/i.test(error.message ?? '')
-        return {
-          ok: false,
-          error: missing
-            ? 'Notes need a database update. Run migration 017 in Supabase, then reload.'
-            : 'Could not save this note. Please try again.',
-        }
-      }
-      setItems(prev =>
-        prev.map(item => (item.id === itemId ? { ...item, note: value } : item)),
-      )
-      return { ok: true }
-    },
-    [user],
-  )
-
   const updateItemText = useCallback(
     async (itemId: string, newText: string) => {
       if (!user) return
@@ -1089,25 +948,6 @@ export function useChallenge() {
     },
     [user],
   )
-
-  const caveatStatus = useMemo((): CaveatStatus => {
-    const allowance = computeCaveatAllowance(
-      streak?.streak_start_date,
-      today,
-      caveatLog,
-      MAX_CAVEATS_PER_WINDOW,
-    )
-    return {
-      used: allowance.used,
-      remaining: allowance.remaining,
-      canAdd: allowance.canAdd,
-      max: allowance.earned,
-      windowDays: CAVEAT_WINDOW_DAYS,
-      nextAvailable: allowance.remaining > 0
-        ? null
-        : addDaysToDateStr(caveatWindowStart(today), CAVEAT_WINDOW_DAYS),
-    }
-  }, [caveatLog, today, streak?.streak_start_date])
 
   const exceptionsUsedThisRun = useMemo(() => {
     const runStart = streak?.streak_start_date ?? null
@@ -1255,82 +1095,31 @@ export function useChallenge() {
       caveat: string | null,
     ): Promise<{ ok: boolean; error?: string }> => {
       if (!user) return { ok: false, error: 'You must be signed in.' }
-      const trimmed = caveat?.trim() ?? ''
-      const value = trimmed.length > 0 ? trimmed : null
-
-      const existing = items.find(i => i.id === itemId)
-      const hadCaveat = !!existing?.caveat && existing.caveat.trim().length > 0
-      // Only adding a brand-new caveat spends an allowance. Editing the text of
-      // an existing caveat, or removing one, is always free.
-      const isNewCaveat = value !== null && !hadCaveat
-
-      const allowance = computeCaveatAllowance(
-        streak?.streak_start_date,
-        today,
-        caveatLog,
-        MAX_CAVEATS_PER_WINDOW,
-      )
-
-      if (isNewCaveat && !allowance.canAdd) {
+      if (challengeHasBegun(streakRef.current)) {
         return {
           ok: false,
-          error:
-            'No caveats banked. You earn one each Sunday — unused ones carry over.',
+          error: 'Caveats are written when you build the list, before Day 1.',
         }
       }
-
-      let usedLocalFallback = false
-      if (isNewCaveat) {
-        // Record the allowance spend first so it syncs across devices. If the
-        // remote table is missing, keep the spend locally so Save still works
-        // and the bank does not reset on reload.
-        const { error: eventError } = await supabase
-          .from('caveat_events')
-          .insert({ user_id: user.id, item_id: itemId, log_date: today })
-        if (eventError) {
-          if (!isMissingCaveatEventsTable(eventError)) {
-            return {
-              ok: false,
-              error: eventError.message || 'Could not save this caveat. Please try again.',
-            }
-          }
-          usedLocalFallback = true
-        }
+      const trimmed = caveat?.trim() ?? ''
+      if (trimmed.length > 280) {
+        return { ok: false, error: 'Keep the caveat under 280 characters.' }
       }
-
-      const { error: itemError } = await supabase
+      const value = trimmed.length > 0 ? trimmed : null
+      const { error } = await supabase
         .from('items')
         .update({ caveat: value })
         .eq('id', itemId)
-      if (itemError) {
-        if (isNewCaveat && !usedLocalFallback) {
-          await supabase
-            .from('caveat_events')
-            .delete()
-            .eq('user_id', user.id)
-            .eq('item_id', itemId)
-            .eq('log_date', today)
-        }
-        return {
-          ok: false,
-          error: itemError.message || 'Could not save this caveat. Please try again.',
-        }
+        .eq('user_id', user.id)
+      if (error) {
+        return { ok: false, error: 'Could not save this caveat. Please try again.' }
       }
-
-      if (isNewCaveat) {
-        if (usedLocalFallback) {
-          appendLocalCaveatEvent(user.id, { item_id: itemId, log_date: today })
-        }
-        setCaveatLog(prev => [...prev, today])
-      }
-
       setItems(prev =>
         prev.map(item => (item.id === itemId ? { ...item, caveat: value } : item)),
       )
-
       return { ok: true }
     },
-    [user, items, caveatLog, today, streak?.streak_start_date],
+    [user],
   )
 
   const reorderItems = useCallback(
@@ -1352,10 +1141,8 @@ export function useChallenge() {
     if (!user) return
     await supabase
       .from('items')
-      .update({ is_top_twelve: false, caveat: null })
+      .update({ is_top_twelve: false })
       .eq('user_id', user.id)
-    await supabase.from('caveat_events').delete().eq('user_id', user.id)
-    clearLocalCaveatEvents(user.id)
     await clearLogsPreservingJournals(user.id)
     await supabase
       .from('streaks')
@@ -1766,9 +1553,7 @@ export function useChallenge() {
     saveTopTwelve,
     scheduleStart,
     updateItemText,
-    updateItemNote,
     updateItemCaveat,
-    caveatStatus,
     exceptionStatus,
     claimException,
     projectedFinish,

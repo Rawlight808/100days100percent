@@ -22,7 +22,6 @@ import { useChallenge, MIN_TOP, MAX_TOP, type Item } from '../hooks/useChallenge
 import { AppNav } from '../components/AppNav'
 import { CaveatModal } from '../components/CaveatModal'
 import { EditItemModal } from '../components/EditItemModal'
-import { NoteModal } from '../components/NoteModal'
 import './SelectPage.css'
 
 interface SortableRowProps {
@@ -32,7 +31,6 @@ interface SortableRowProps {
   onToggle: (id: string) => void
   onStartEdit: (id: string) => void
   onOpenCaveat: (id: string) => void
-  onOpenNote: (id: string) => void
 }
 
 function SortableRow({
@@ -42,7 +40,6 @@ function SortableRow({
   onToggle,
   onStartEdit,
   onOpenCaveat,
-  onOpenNote,
 }: SortableRowProps) {
   const {
     attributes,
@@ -89,44 +86,12 @@ function SortableRow({
         >
           {item.text}
         </span>
-        {item.note ? <span className="select__item-note">{item.note}</span> : null}
+        {item.caveat ? <span className="select__item-caveat-text">{item.caveat}</span> : null}
       </span>
-
       <button
         type="button"
-        className={`select__item-note-btn${item.note ? ' select__item-note-btn--set' : ''}`}
-        aria-label={item.note ? 'Edit note' : 'Add a note'}
-        title={item.note ? 'Edit note' : 'Add a note'}
-        onClick={e => {
-          e.stopPropagation()
-          onOpenNote(item.id)
-        }}
-      >
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path
-            d="M3.5 2.5h6.2L12.5 5.3v8.2h-9z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            fill={item.note ? 'currentColor' : 'none'}
-            fillOpacity={item.note ? 0.22 : 0}
-          />
-          <path
-            d="M9.5 2.6V5.5h2.9"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M5.5 8.2h5M5.5 10.6h3.2"
-            stroke="currentColor"
-            strokeWidth="1.3"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
-      <button
         className={`select__item-caveat${item.caveat ? ' select__item-caveat--set' : ''}`}
+        aria-label={item.caveat ? 'Edit caveat' : 'Add a caveat'}
         title={item.caveat ? 'Caveat: ' + item.caveat : 'Add a caveat'}
         onClick={e => {
           e.stopPropagation()
@@ -190,9 +155,7 @@ export function SelectPage() {
     loading,
     saveTopTwelve,
     updateItemText,
-    updateItemNote,
     updateItemCaveat,
-    caveatStatus,
     reorderItems,
   } = useChallenge()
   const navigate = useNavigate()
@@ -200,7 +163,6 @@ export function SelectPage() {
   const [saving, setSaving] = useState(false)
   const [editItemId, setEditItemId] = useState<string | null>(null)
   const [caveatItemId, setCaveatItemId] = useState<string | null>(null)
-  const [noteItemId, setNoteItemId] = useState<string | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -270,7 +232,8 @@ export function SelectPage() {
         <p className="select__subtitle">
           Pick between {MIN_TOP} and {MAX_TOP} items from your list — your daily
           commitment for 100 days. Drag the dots to reorder (hold then drag on
-          phone), tap the pencil to edit, tap the note icon to write about a rule, or add a caveat.
+          phone), tap the pencil to edit, or tap the bubble to write a caveat.
+          A caveat is an exception you already know, and it stays for the whole run.
           Continuing does not start the run. Next you can add weekly goals and
           choose the day Day 1 begins.
         </p>
@@ -315,7 +278,6 @@ export function SelectPage() {
                 onToggle={toggle}
                 onStartEdit={setEditItemId}
                 onOpenCaveat={setCaveatItemId}
-                onOpenNote={setNoteItemId}
               />
             ))}
           </div>
@@ -366,20 +328,6 @@ export function SelectPage() {
         )
       })()}
 
-      {noteItemId && (() => {
-        const target = items.find(i => i.id === noteItemId)
-        if (!target) return null
-        return (
-          <NoteModal
-            itemText={target.text}
-            initialNote={target.note ?? ''}
-            onSave={note => updateItemNote(target.id, note)}
-            onRemove={() => updateItemNote(target.id, null)}
-            onClose={() => setNoteItemId(null)}
-          />
-        )
-      })()}
-
       {caveatItemId && (() => {
         const target = items.find(i => i.id === caveatItemId)
         if (!target) return null
@@ -387,8 +335,6 @@ export function SelectPage() {
           <CaveatModal
             itemText={target.text}
             initialCaveat={target.caveat ?? ''}
-            remaining={caveatStatus.remaining}
-            max={caveatStatus.max}
             onSave={caveat => updateItemCaveat(target.id, caveat)}
             onRemove={() => updateItemCaveat(target.id, null)}
             onClose={() => setCaveatItemId(null)}

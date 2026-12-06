@@ -346,12 +346,19 @@
 }
 
 .setup__area-items-title {
-  margin: 0 0 0.6rem;
+  margin: 0 0 0.25rem;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.35);
+}
+
+.setup__caveat-hint {
+  margin: 0 0 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 .setup__review-area {
@@ -422,12 +429,49 @@
   border-radius: 8px;
 }
 
-.setup__review-text {
+.setup__review-copy {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.setup__review-text {
   font-size: 0.9rem;
   line-height: 1.45;
   color: rgba(255, 255, 255, 0.75);
+}
+
+.setup__caveat-text {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: rgba(251, 191, 36, 0.9);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.setup__caveat-btn {
+  flex-shrink: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.setup__caveat-btn--set {
+  color: #f59e0b;
+}
+
+.setup__caveat-btn:hover:not(:disabled) {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
 }
 
 .setup__item-remove {

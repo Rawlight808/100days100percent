@@ -26,9 +26,9 @@ on Vercel.
   actions, with tap-to-add examples for fitness and diet.
 - **Streaks** with automatic day rollover and missed-day detection.
 - **Sabbath** — one rest day per calendar week, unlocked after 3 perfect days.
-- **Caveats** — attach a temporary exception to a rule. You earn one each
-  Sunday; unused ones bank and carry over. An attached caveat deactivates
-  automatically when the week is over. Synced across devices.
+- **Caveats** — a written exception on a rule, added while you build the
+  list. It stays for the whole run. There is no weekly allowance, and you
+  cannot add one after Day 1 begins.
 - **Exceptions** — a rare, whole-day exemption for circumstances outside your
   control (sickness, family emergency, extreme work day, all-day travel).
   Freezes the streak: the day doesn't count toward the 100, but you don't
@@ -78,10 +78,9 @@ write their own rows.
 
 Guided setup needs `012_goals.sql` (`goals` table plus `items.area` /
 `items.kind`) and `013_multiple_goals.sql` (more than one goal per area).
-Caveats need `014_ensure_caveat_events.sql` (`caveat_events` table). Fasting
+Caveats are stored on each item (`items.caveat` from `003_caveat.sql`). Fasting
 days need `015_fasting.sql` (`daily_logs.is_fasting`). Weekly goals need
-`016_weekly_goals.sql` (`weekly_goals` and `weekly_goal_completions`). Notes
-on a rule need `017_item_notes.sql` (`items.note`). Apply each in the SQL
+`016_weekly_goals.sql` (`weekly_goals` and `weekly_goal_completions`). Apply each in the SQL
 editor if you have not already.
 
 ## Scripts
@@ -121,7 +120,7 @@ Then in Xcode:
    `https://100days100percent.com/privacy` after that page is deployed.
 4. Add screenshots, the support email `rawlight@gmail.com`, and answer the
    age-rating and privacy questions. The app stores an email address and the
-   words the person writes (goals, list, notes, journal). It does not track
+   words the person writes (goals, list, caveats, journal). It does not track
    people or show ads.
 5. Account deletion is already in the menu. Sign-in is email and password, so
    Sign in with Apple is not required.

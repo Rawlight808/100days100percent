@@ -8,8 +8,6 @@ import { getDailyMessage } from '../data/dailyMessages'
 import { GOAL_AREAS } from '../data/goalAreas'
 import { DayCounter } from '../components/DayCounter'
 import { CheckItem } from '../components/CheckItem'
-import { CaveatModal } from '../components/CaveatModal'
-import { NoteModal } from '../components/NoteModal'
 import { ExceptionModal } from '../components/ExceptionModal'
 import { HyperDriveModal } from '../components/HyperDriveModal'
 import { JournalCalendar } from '../components/JournalCalendar'
@@ -42,9 +40,6 @@ export function DashboardPage() {
     getJournalEntries,
     getItemConsecutiveDays,
     updateItemText,
-    updateItemNote,
-    updateItemCaveat,
-    caveatStatus,
     exceptionStatus,
     claimException,
     projectedFinish,
@@ -71,8 +66,6 @@ export function DashboardPage() {
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
-  const [caveatItemId, setCaveatItemId] = useState<string | null>(null)
-  const [noteItemId, setNoteItemId] = useState<string | null>(null)
   const [exceptionOpen, setExceptionOpen] = useState(false)
   const [hyperdriveOpen, setHyperdriveOpen] = useState(false)
   const [fastingSaving, setFastingSaving] = useState(false)
@@ -403,11 +396,8 @@ export function DashboardPage() {
               index={i}
               disabled={displayDay.completedToday}
               caveat={item.caveat}
-              note={item.note}
               onToggle={() => handleToggle(item.id)}
               onEdit={() => handleStartEdit(item.id, item.text)}
-              onCaveat={() => setCaveatItemId(item.id)}
-              onNote={() => setNoteItemId(item.id)}
             />
           )
         })}
@@ -543,36 +533,6 @@ export function DashboardPage() {
           <div className="dashboard__celebration-burst" />
         </div>
       )}
-
-      {noteItemId && (() => {
-        const target = topTwelve.find(i => i.id === noteItemId)
-        if (!target) return null
-        return (
-          <NoteModal
-            itemText={target.text}
-            initialNote={target.note ?? ''}
-            onSave={note => updateItemNote(target.id, note)}
-            onRemove={() => updateItemNote(target.id, null)}
-            onClose={() => setNoteItemId(null)}
-          />
-        )
-      })()}
-
-      {caveatItemId && (() => {
-        const target = topTwelve.find(i => i.id === caveatItemId)
-        if (!target) return null
-        return (
-          <CaveatModal
-            itemText={target.text}
-            initialCaveat={target.caveat ?? ''}
-            remaining={caveatStatus.remaining}
-            max={caveatStatus.max}
-            onSave={caveat => updateItemCaveat(target.id, caveat)}
-            onRemove={() => updateItemCaveat(target.id, null)}
-            onClose={() => setCaveatItemId(null)}
-          />
-        )
-      })()}
 
       {exceptionOpen && (
         <ExceptionModal

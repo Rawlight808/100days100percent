@@ -127,17 +127,16 @@
   cursor: pointer;
 }
 
-.select__item-note {
+.select__item-caveat-text {
   font-size: 0.75rem;
   line-height: 1.35;
-  color: rgba(196, 181, 253, 0.9);
+  color: rgba(251, 191, 36, 0.9);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .select__item-edit,
-.select__item-caveat,
-.select__item-note-btn {
+.select__item-caveat {
   position: relative;
   z-index: 1;
   background: none;
@@ -158,15 +157,13 @@
 }
 
 .select__item-edit:hover,
-.select__item-caveat:hover,
-.select__item-note-btn:hover {
+.select__item-caveat:hover {
   color: rgba(255, 255, 255, 0.6);
   background: rgba(255, 255, 255, 0.06);
 }
 
 .select__item-edit:active,
-.select__item-caveat:active,
-.select__item-note-btn:active {
+.select__item-caveat:active {
   background: rgba(245, 158, 11, 0.1);
 }
 
@@ -177,15 +174,6 @@
 .select__item-caveat--set:hover {
   color: #fbbf24;
   background: rgba(245, 158, 11, 0.08);
-}
-
-.select__item-note-btn--set {
-  color: #c4b5fd;
-}
-
-.select__item-note-btn--set:hover {
-  color: #ddd6fe;
-  background: rgba(196, 181, 253, 0.08);
 }
 
 .select__item-check {
@@ -297,8 +285,7 @@
   }
 
   .select__item-edit,
-  .select__item-caveat,
-  .select__item-note-btn {
+  .select__item-caveat {
     padding: 0.55rem 0.4rem;
     min-width: 38px;
     min-height: 38px;

@@ -20,8 +20,8 @@ export function PrivacyPage() {
       <p>
         When you create an account, we store your email address and a sign-in
         credential. After that, the app stores what you write: life-area goals,
-        your list, notes on rules, daily checkoffs, journal entries, weekly
-        goals, streak dates, and exception or hyper-drive notes.
+        your list, caveats on rules, daily checkoffs, journal entries, weekly
+        goals, streak dates, and exception or hyper-drive reasons.
       </p>
       <p>
         That information is kept in Supabase so you can sign in on another
@@ -31,7 +31,7 @@ export function PrivacyPage() {
 
       <h2>Who can see it</h2>
       <p>
-        Your list, notes, and journal are private. You can choose to share the
+        Your list, caveats, and journal are private. You can choose to share the
         selected daily habits with the coach. The journal is never included in
         that share. Sharing is off until you turn it on, and you can turn it
         off again in the menu.
@@ -48,7 +48,7 @@ export function PrivacyPage() {
       <h2>Deleting your account</h2>
       <p>
         Open the menu and choose Delete Account. That permanently removes the
-        account and the data stored for it, including the list, notes, weekly
+        account and the data stored for it, including the list, caveats, weekly
         goals, logs, streak, and journal. This cannot be undone.
       </p>
 

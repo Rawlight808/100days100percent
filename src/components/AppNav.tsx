@@ -98,10 +98,6 @@ export function AppNav({
                   that your progress resets.
                 </li>
                 <li>You may change an item on your list after completing it three days in a row.</li>
-                <li>
-                  You can keep a note on any rule. A note is only for you. It
-                  does not change the rule or spend a caveat.
-                </li>
                 <li>You may take one sabbath day per week after your first three perfect days.</li>
                 <li>
                   On a fasting day, fasting stands in for your list. Mark Fasting
@@ -114,9 +110,9 @@ export function AppNav({
             <div className="app-nav__menu-section">
               <h3 className="app-nav__menu-heading">Caveats</h3>
               <ul className="app-nav__rules-list">
-                <li>Attach a temporary exception to one rule on your list.</li>
-                <li>You earn one caveat each Sunday. Unused caveats bank and carry over.</li>
-                <li>An attached caveat deactivates automatically when the week is over.</li>
+                <li>Write a caveat on a rule while you build the list. It is an exception you already know, such as a birthday.</li>
+                <li>That sentence stays with the rule for the whole run.</li>
+                <li>You do not earn more caveats after Day 1 begins.</li>
               </ul>
             </div>
 
@@ -322,7 +318,7 @@ export function AppNav({
               ) : (
                 <>
                   <p className="app-nav__muted">
-                    This erases your list, notes, weekly goals, daily logs, streak,
+                    This erases your list, caveats, weekly goals, daily logs, streak,
                     and journal entries — permanently. Are you sure?
                   </p>
                   {deleteError && (
