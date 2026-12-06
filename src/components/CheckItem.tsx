@@ -47,7 +47,11 @@ export function CheckItem({
       className={cls}
       onClick={handleClick}
       onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') handleClick()
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          handleClick()
+        }
       }}
       role="button"
       tabIndex={disabled ? -1 : 0}
@@ -71,14 +75,13 @@ export function CheckItem({
       </div>
       <span className="check-item__main">
         <span className="check-item__text">{text}</span>
-        {caveat ? <span className="check-item__caveat-text">{caveat}</span> : null}
       </span>
       {onCaveat && (
         <button
           type="button"
           className={`check-item__caveat${caveat ? ' check-item__caveat--set' : ''}`}
-          aria-label={caveat ? 'Edit caveat' : 'Add a caveat'}
-          title={caveat ? 'Caveat: ' + caveat : 'Add a caveat'}
+          aria-label={caveat ? 'Read caveat' : 'Add a caveat'}
+          title={caveat ? 'Read caveat' : 'Add a caveat'}
           onClick={e => {
             e.stopPropagation()
             onCaveat()

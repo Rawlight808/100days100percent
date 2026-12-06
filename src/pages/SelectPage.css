@@ -127,14 +127,6 @@
   cursor: pointer;
 }
 
-.select__item-caveat-text {
-  font-size: 0.75rem;
-  line-height: 1.35;
-  color: rgba(251, 191, 36, 0.9);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .select__item-edit,
 .select__item-caveat {
   position: relative;
@@ -169,6 +161,7 @@
 
 .select__item-caveat--set {
   color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
 }
 
 .select__item-caveat--set:hover {

@@ -43,6 +43,15 @@
   color: rgba(255, 255, 255, 0.88);
 }
 
+.caveat-modal__read {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .caveat-modal__textarea {
   width: 100%;
   min-height: 110px;

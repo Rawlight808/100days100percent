@@ -443,14 +443,6 @@
   color: rgba(255, 255, 255, 0.75);
 }
 
-.setup__caveat-text {
-  font-size: 0.78rem;
-  line-height: 1.35;
-  color: rgba(251, 191, 36, 0.9);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .setup__caveat-btn {
   flex-shrink: 0;
   width: 1.8rem;
@@ -467,6 +459,7 @@
 
 .setup__caveat-btn--set {
   color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
 }
 
 .setup__caveat-btn:hover:not(:disabled) {

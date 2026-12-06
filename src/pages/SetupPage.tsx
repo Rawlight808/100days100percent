@@ -663,16 +663,19 @@ function ReviewItem({
       </span>
       <span className="setup__review-copy">
         <span className="setup__review-text">{item.text}</span>
-        {item.caveat ? <span className="setup__caveat-text">{item.caveat}</span> : null}
       </span>
-      {editable && (
+      {(editable || item.caveat) && (
         <button
           type="button"
           className={`setup__caveat-btn${item.caveat ? ' setup__caveat-btn--set' : ''}`}
           onClick={() => setOpen(true)}
-          disabled={busy}
-          aria-label={item.caveat ? `Edit caveat for ${item.text}` : `Add a caveat to ${item.text}`}
-          title={item.caveat ? `Caveat: ${item.caveat}` : 'Add a caveat'}
+          disabled={editable && busy}
+          aria-label={
+            item.caveat
+              ? `Read caveat for ${item.text}`
+              : `Add a caveat to ${item.text}`
+          }
+          title={item.caveat ? 'Read caveat' : 'Add a caveat'}
         >
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path
@@ -695,12 +698,13 @@ function ReviewItem({
       >
         ×
       </button>
-      {editable && open && (
+      {open && (
         <CaveatModal
           itemText={item.text}
           initialCaveat={item.caveat ?? ''}
-          onSave={caveat => onSaveCaveat(item.id, caveat)}
-          onRemove={() => onSaveCaveat(item.id, null)}
+          readOnly={!editable}
+          onSave={editable ? caveat => onSaveCaveat(item.id, caveat) : undefined}
+          onRemove={editable ? () => onSaveCaveat(item.id, null) : undefined}
           onClose={() => setOpen(false)}
         />
       )}

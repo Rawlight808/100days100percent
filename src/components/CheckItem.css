@@ -74,14 +74,6 @@
   transition: color 0.2s ease;
 }
 
-.check-item__caveat-text {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: rgba(251, 191, 36, 0.9);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .check-item--checked .check-item__text {
   color: rgba(255, 255, 255, 0.45);
 }
@@ -108,6 +100,7 @@
 
 .check-item__caveat--set {
   color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
 }
 
 .check-item__caveat--set:hover {

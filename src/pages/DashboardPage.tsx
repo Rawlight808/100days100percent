@@ -8,6 +8,7 @@ import { getDailyMessage } from '../data/dailyMessages'
 import { GOAL_AREAS } from '../data/goalAreas'
 import { DayCounter } from '../components/DayCounter'
 import { CheckItem } from '../components/CheckItem'
+import { CaveatModal } from '../components/CaveatModal'
 import { ExceptionModal } from '../components/ExceptionModal'
 import { HyperDriveModal } from '../components/HyperDriveModal'
 import { JournalCalendar } from '../components/JournalCalendar'
@@ -64,6 +65,7 @@ export function DashboardPage() {
   const journalTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [editingItemId, setEditingItemId] = useState<string | null>(null)
+  const [caveatItemId, setCaveatItemId] = useState<string | null>(null)
   const [editText, setEditText] = useState('')
   const [editError, setEditError] = useState<string | null>(null)
   const [exceptionOpen, setExceptionOpen] = useState(false)
@@ -397,6 +399,11 @@ export function DashboardPage() {
               disabled={displayDay.completedToday}
               caveat={item.caveat}
               onToggle={() => handleToggle(item.id)}
+              onCaveat={
+                item.caveat
+                  ? () => setCaveatItemId(item.id)
+                  : undefined
+              }
               onEdit={() => handleStartEdit(item.id, item.text)}
             />
           )
@@ -533,6 +540,19 @@ export function DashboardPage() {
           <div className="dashboard__celebration-burst" />
         </div>
       )}
+
+      {caveatItemId && (() => {
+        const target = topTwelve.find(item => item.id === caveatItemId)
+        if (!target?.caveat) return null
+        return (
+          <CaveatModal
+            itemText={target.text}
+            initialCaveat={target.caveat}
+            readOnly
+            onClose={() => setCaveatItemId(null)}
+          />
+        )
+      })()}
 
       {exceptionOpen && (
         <ExceptionModal

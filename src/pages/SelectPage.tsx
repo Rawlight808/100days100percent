@@ -86,13 +86,12 @@ function SortableRow({
         >
           {item.text}
         </span>
-        {item.caveat ? <span className="select__item-caveat-text">{item.caveat}</span> : null}
       </span>
       <button
         type="button"
         className={`select__item-caveat${item.caveat ? ' select__item-caveat--set' : ''}`}
-        aria-label={item.caveat ? 'Edit caveat' : 'Add a caveat'}
-        title={item.caveat ? 'Caveat: ' + item.caveat : 'Add a caveat'}
+        aria-label={item.caveat ? 'Read caveat' : 'Add a caveat'}
+        title={item.caveat ? 'Read caveat' : 'Add a caveat'}
         onClick={e => {
           e.stopPropagation()
           onOpenCaveat(item.id)

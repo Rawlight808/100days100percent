@@ -6,9 +6,11 @@ type SaveResult = { ok: boolean; error?: string }
 interface CaveatModalProps {
   itemText: string
   initialCaveat: string
-  onSave: (caveat: string) => void | Promise<void> | SaveResult | Promise<SaveResult>
-  onRemove?: () => void | Promise<void> | SaveResult | Promise<SaveResult>
   onClose: () => void
+  /** During the run the sentence can be read, not changed. */
+  readOnly?: boolean
+  onSave?: (caveat: string) => void | Promise<void> | SaveResult | Promise<SaveResult>
+  onRemove?: () => void | Promise<void> | SaveResult | Promise<SaveResult>
 }
 
 const MAX_LENGTH = 280
@@ -16,9 +18,10 @@ const MAX_LENGTH = 280
 export function CaveatModal({
   itemText,
   initialCaveat,
+  onClose,
+  readOnly = false,
   onSave,
   onRemove,
-  onClose,
 }: CaveatModalProps) {
   const [value, setValue] = useState(initialCaveat)
   const [saving, setSaving] = useState(false)
@@ -26,12 +29,13 @@ export function CaveatModal({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
+    if (readOnly) return
     const field = textareaRef.current
     if (!field) return
     field.focus()
     const end = field.value.length
     field.setSelectionRange(end, end)
-  }, [])
+  }, [readOnly])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -42,6 +46,7 @@ export function CaveatModal({
   }, [onClose])
 
   const handleSave = async () => {
+    if (!onSave) return
     setSaving(true)
     setError(null)
     const result = await onSave(value)
@@ -71,7 +76,7 @@ export function CaveatModal({
         className="caveat-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Write a caveat"
+        aria-label={readOnly ? 'Caveat' : 'Write a caveat'}
         onClick={e => e.stopPropagation()}
       >
         <div className="caveat-modal__header">
@@ -79,29 +84,35 @@ export function CaveatModal({
           <p className="caveat-modal__rule">{itemText}</p>
         </div>
 
-        <textarea
-          ref={textareaRef}
-          className="caveat-modal__textarea"
-          value={value}
-          maxLength={MAX_LENGTH}
-          placeholder="e.g. Except on my birthday."
-          onChange={e => setValue(e.target.value)}
-          onKeyDown={e => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-              e.preventDefault()
-              void handleSave()
-            }
-          }}
-        />
-        <p className="caveat-modal__count">{MAX_LENGTH - value.length} characters left</p>
-        <p className="caveat-modal__allowance">
-          Write the exception while you build the list. It stays with this rule for the whole run.
-        </p>
+        {readOnly ? (
+          <p className="caveat-modal__read">{initialCaveat}</p>
+        ) : (
+          <>
+            <textarea
+              ref={textareaRef}
+              className="caveat-modal__textarea"
+              value={value}
+              maxLength={MAX_LENGTH}
+              placeholder="e.g. Except on my birthday."
+              onChange={e => setValue(e.target.value)}
+              onKeyDown={e => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                  e.preventDefault()
+                  void handleSave()
+                }
+              }}
+            />
+            <p className="caveat-modal__count">{MAX_LENGTH - value.length} characters left</p>
+            <p className="caveat-modal__allowance">
+              Write the exception while you build the list. It stays with this rule for the whole run.
+            </p>
+          </>
+        )}
 
         {error && <p className="caveat-modal__error">{error}</p>}
 
         <div className="caveat-modal__actions">
-          {onRemove && initialCaveat.trim().length > 0 && (
+          {!readOnly && onRemove && initialCaveat.trim().length > 0 && (
             <button
               type="button"
               className="caveat-modal__btn caveat-modal__btn--remove"
@@ -112,22 +123,34 @@ export function CaveatModal({
             </button>
           )}
           <div className="caveat-modal__actions-right">
-            <button
-              type="button"
-              className="caveat-modal__btn caveat-modal__btn--cancel"
-              onClick={onClose}
-              disabled={saving}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="caveat-modal__btn caveat-modal__btn--save"
-              onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? 'Saving…' : 'Save'}
-            </button>
+            {readOnly ? (
+              <button
+                type="button"
+                className="caveat-modal__btn caveat-modal__btn--save"
+                onClick={onClose}
+              >
+                Close
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="caveat-modal__btn caveat-modal__btn--cancel"
+                  onClick={onClose}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="caveat-modal__btn caveat-modal__btn--save"
+                  onClick={handleSave}
+                  disabled={saving || !onSave}
+                >
+                  {saving ? 'Saving…' : 'Save'}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
